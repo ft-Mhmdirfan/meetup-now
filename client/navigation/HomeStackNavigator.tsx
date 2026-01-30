@@ -1,6 +1,6 @@
 import React from "react";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
-import HomeScreen from "@/screens/HomeScreen";
+import NewHomeScreen from "@/screens/NewHomeScreen";
 import { HeaderTitle } from "@/components/HeaderTitle";
 import { useScreenOptions } from "@/hooks/useScreenOptions";
 
@@ -17,9 +17,9 @@ export default function HomeStackNavigator() {
     <Stack.Navigator screenOptions={screenOptions}>
       <Stack.Screen
         name="Home"
-        component={HomeScreen}
+        component={NewHomeScreen}
         options={{
-          headerTitle: () => <HeaderTitle title="MeetUp Now" />,
+          headerShown: false,
         }}
       />
     </Stack.Navigator>

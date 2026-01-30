@@ -21,7 +21,11 @@ import { Card } from "@/components/Card";
 import { useTheme } from "@/hooks/useTheme";
 import { useAuth } from "@/context/AuthContext";
 import { Spacing, BorderRadius } from "@/constants/theme";
-import { getPreferences, savePreferences, UserPreferences } from "@/lib/storage";
+import {
+  getPreferences,
+  savePreferences,
+  UserPreferences,
+} from "@/lib/storage";
 
 export default function ProfileScreen() {
   const insets = useSafeAreaInsets();
@@ -130,7 +134,10 @@ export default function ProfileScreen() {
         entering={FadeInUp.duration(400).delay(200)}
         style={styles.section}
       >
-        <Card elevation={1} style={[styles.card, { borderColor: theme.border }]}>
+        <Card
+          elevation={1}
+          style={[styles.card, { borderColor: theme.border }]}
+        >
           <ThemedText type="headline" style={styles.sectionTitle}>
             Display Name
           </ThemedText>
@@ -172,7 +179,10 @@ export default function ProfileScreen() {
         entering={FadeInUp.duration(400).delay(300)}
         style={styles.section}
       >
-        <Card elevation={1} style={[styles.card, { borderColor: theme.border }]}>
+        <Card
+          elevation={1}
+          style={[styles.card, { borderColor: theme.border }]}
+        >
           <ThemedText type="headline" style={styles.sectionTitle}>
             Preferences
           </ThemedText>
@@ -220,7 +230,10 @@ export default function ProfileScreen() {
         entering={FadeInUp.duration(400).delay(400)}
         style={styles.section}
       >
-        <Card elevation={1} style={[styles.card, { borderColor: theme.border }]}>
+        <Card
+          elevation={1}
+          style={[styles.card, { borderColor: theme.border }]}
+        >
           <ThemedText type="headline" style={styles.sectionTitle}>
             Settings
           </ThemedText>
@@ -235,7 +248,11 @@ export default function ProfileScreen() {
               <Feather name="shield" size={20} color={theme.text} />
               <ThemedText type="body">Privacy Policy</ThemedText>
             </View>
-            <Feather name="chevron-right" size={20} color={theme.textSecondary} />
+            <Feather
+              name="chevron-right"
+              size={20}
+              color={theme.textSecondary}
+            />
           </Pressable>
 
           <View style={styles.divider} />
@@ -250,7 +267,11 @@ export default function ProfileScreen() {
               <Feather name="file-text" size={20} color={theme.text} />
               <ThemedText type="body">Terms of Service</ThemedText>
             </View>
-            <Feather name="chevron-right" size={20} color={theme.textSecondary} />
+            <Feather
+              name="chevron-right"
+              size={20}
+              color={theme.textSecondary}
+            />
           </Pressable>
 
           <View style={styles.divider} />
@@ -265,7 +286,11 @@ export default function ProfileScreen() {
               <Feather name="help-circle" size={20} color={theme.text} />
               <ThemedText type="body">Help & Support</ThemedText>
             </View>
-            <Feather name="chevron-right" size={20} color={theme.textSecondary} />
+            <Feather
+              name="chevron-right"
+              size={20}
+              color={theme.textSecondary}
+            />
           </Pressable>
         </Card>
       </Animated.View>

@@ -53,7 +53,7 @@ function getRandomItems<T>(arr: T[], count: number): T[] {
 
 function generateMockMembers(
   currentUserId: string,
-  currentUserName: string
+  currentUserName: string,
 ): MeetupMember[] {
   const otherMemberCount = Math.floor(Math.random() * 3) + 2;
   const randomNames = getRandomItems(MOCK_NAMES, otherMemberCount);
@@ -81,7 +81,7 @@ function generateMockMembers(
 
 export async function startMatching(
   userId: string,
-  userName: string
+  userName: string,
 ): Promise<Meetup> {
   const meetup: Meetup = {
     id: generateId(),
@@ -99,7 +99,7 @@ export async function startMatching(
 export async function simulateMatchFound(
   meetupId: string,
   userId: string,
-  userName: string
+  userName: string,
 ): Promise<Meetup> {
   const members = generateMockMembers(userId, userName);
   const location =
@@ -120,10 +120,10 @@ export async function simulateMatchFound(
 
 export async function confirmArrival(
   meetup: Meetup,
-  userId: string
+  userId: string,
 ): Promise<Meetup> {
   const updatedMembers = meetup.members.map((m) =>
-    m.id === userId ? { ...m, hasArrived: true } : m
+    m.id === userId ? { ...m, hasArrived: true } : m,
   );
 
   const allArrived = updatedMembers.every((m) => m.hasArrived);

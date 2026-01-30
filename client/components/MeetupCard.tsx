@@ -151,9 +151,7 @@ export function MeetupCard({ meetup, onPress }: MeetupCardProps) {
                 { backgroundColor: theme.backgroundSecondary },
               ]}
             >
-              <ThemedText type="small">
-                +{meetup.members.length - 4}
-              </ThemedText>
+              <ThemedText type="small">+{meetup.members.length - 4}</ThemedText>
             </View>
           ) : null}
         </View>

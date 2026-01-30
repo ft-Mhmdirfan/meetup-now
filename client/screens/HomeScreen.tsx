@@ -5,6 +5,7 @@ import {
   ScrollView,
   Platform,
   RefreshControl,
+  Pressable,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useHeaderHeight } from "@react-navigation/elements";
@@ -37,7 +38,6 @@ import {
   getEstimatedMatchTime,
 } from "@/lib/matchingService";
 import { getMeetups, Meetup } from "@/lib/storage";
-import { Pressable } from "react-native";
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
 
@@ -70,7 +70,7 @@ export default function HomeScreen() {
     pulseOpacity.value = withRepeat(
       withTiming(0.8, { duration: 1500, easing: Easing.inOut(Easing.ease) }),
       -1,
-      true
+      true,
     );
   }, []);
 
@@ -79,7 +79,7 @@ export default function HomeScreen() {
       searchRotation.value = withRepeat(
         withTiming(360, { duration: 1000, easing: Easing.linear }),
         -1,
-        false
+        false,
       );
     } else {
       searchRotation.value = 0;
@@ -89,11 +89,11 @@ export default function HomeScreen() {
   const loadMeetups = async () => {
     const meetups = await getMeetups();
     const active = meetups.find(
-      (m) => m.status === "active" || m.status === "matched"
+      (m) => m.status === "active" || m.status === "matched",
     );
     setActiveMeetup(active || null);
     setRecentMeetups(
-      meetups.filter((m) => m.status === "completed").slice(0, 3)
+      meetups.filter((m) => m.status === "completed").slice(0, 3),
     );
   };
 
@@ -118,19 +118,22 @@ export default function HomeScreen() {
     try {
       const meetup = await startMatching(user.id, user.displayName);
 
-      setTimeout(async () => {
-        const matched = await simulateMatchFound(
-          meetup.id,
-          user.id,
-          user.displayName
-        );
-        setIsSearching(false);
-        setActiveMeetup(matched);
-        if (Platform.OS !== "web") {
-          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-        }
-        navigation.navigate("MeetupDetail", { meetupId: matched.id });
-      }, 2000 + Math.random() * 2000);
+      setTimeout(
+        async () => {
+          const matched = await simulateMatchFound(
+            meetup.id,
+            user.id,
+            user.displayName,
+          );
+          setIsSearching(false);
+          setActiveMeetup(matched);
+          if (Platform.OS !== "web") {
+            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+          }
+          navigation.navigate("MeetupDetail", { meetupId: matched.id });
+        },
+        2000 + Math.random() * 2000,
+      );
     } catch (error) {
       console.error("Matching failed:", error);
       setIsSearching(false);

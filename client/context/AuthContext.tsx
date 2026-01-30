@@ -1,16 +1,30 @@
 import React, { createContext, useContext, useState, useEffect } from "react";
 import {
-  User,
-  getUser,
-  saveUser,
-  deleteUser,
-  generateId,
-} from "@/lib/storage";
+  signInWithEmailAndPassword,
+  createUserWithEmailAndPassword,
+  signOut,
+  onAuthStateChanged,
+  User as FirebaseUser,
+  updateProfile,
+} from "firebase/auth";
+import { auth } from "@/lib/firebase";
+
+interface User {
+  id: string;
+  email: string;
+  displayName: string;
+  avatarIndex?: number;
+}
 
 interface AuthContextType {
   user: User | null;
   isLoading: boolean;
-  login: (displayName: string) => Promise<void>;
+  login: (email: string, password: string) => Promise<void>;
+  register: (
+    email: string,
+    password: string,
+    displayName: string,
+  ) => Promise<void>;
   logout: () => Promise<void>;
   updateUser: (updates: Partial<User>) => Promise<void>;
 }
@@ -22,46 +36,86 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    loadUser();
+    console.log('Setting up auth state listener...');
+    const unsubscribe = onAuthStateChanged(auth, (firebaseUser) => {
+      console.log('Auth state changed:', firebaseUser ? 'User logged in' : 'User logged out');
+      if (firebaseUser) {
+        console.log('Firebase user:', {
+          uid: firebaseUser.uid,
+          email: firebaseUser.email,
+          displayName: firebaseUser.displayName
+        });
+        setUser({
+          id: firebaseUser.uid,
+          email: firebaseUser.email || "",
+          displayName: firebaseUser.displayName || "",
+          avatarIndex: 0,
+        });
+      } else {
+        setUser(null);
+      }
+      setIsLoading(false);
+    }, (error) => {
+      console.error('Auth state change error:', error);
+      setIsLoading(false);
+    });
+
+    return unsubscribe;
   }, []);
 
-  const loadUser = async () => {
+  const login = async (email: string, password: string) => {
     try {
-      const savedUser = await getUser();
-      setUser(savedUser);
-    } catch (error) {
-      console.error("Failed to load user:", error);
-    } finally {
-      setIsLoading(false);
+      console.log('Attempting login for:', email);
+      const result = await signInWithEmailAndPassword(auth, email, password);
+      console.log('Login successful:', result.user.uid);
+    } catch (error: any) {
+      console.error('Login error:', error);
+      throw new Error(error.message || 'Login failed');
     }
   };
 
-  const login = async (displayName: string) => {
-    const newUser: User = {
-      id: generateId(),
-      displayName,
-      avatarIndex: 0,
-      createdAt: new Date().toISOString(),
-    };
-    await saveUser(newUser);
-    setUser(newUser);
+  const register = async (
+    email: string,
+    password: string,
+    displayName: string,
+  ) => {
+    try {
+      console.log('Attempting registration for:', email);
+      const userCredential = await createUserWithEmailAndPassword(
+        auth,
+        email,
+        password,
+      );
+      console.log('Registration successful, updating profile...');
+      await updateProfile(userCredential.user, { displayName });
+      console.log('Profile updated successfully');
+    } catch (error: any) {
+      console.error('Register error:', error);
+      throw new Error(error.message || 'Registration failed');
+    }
   };
 
   const logout = async () => {
-    await deleteUser();
-    setUser(null);
+    try {
+      await signOut(auth);
+      console.log('Logout successful');
+    } catch (error: any) {
+      console.error('Logout error:', error);
+    }
   };
 
   const updateUser = async (updates: Partial<User>) => {
-    if (!user) return;
-    const updatedUser = { ...user, ...updates };
-    await saveUser(updatedUser);
-    setUser(updatedUser);
+    if (!auth.currentUser) return;
+    if (updates.displayName) {
+      await updateProfile(auth.currentUser, {
+        displayName: updates.displayName,
+      });
+    }
   };
 
   return (
     <AuthContext.Provider
-      value={{ user, isLoading, login, logout, updateUser }}
+      value={{ user, isLoading, login, register, logout, updateUser }}
     >
       {children}
     </AuthContext.Provider>

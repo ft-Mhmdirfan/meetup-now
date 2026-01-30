@@ -1,10 +1,5 @@
 import React, { useState, useEffect, useCallback } from "react";
-import {
-  StyleSheet,
-  View,
-  FlatList,
-  RefreshControl,
-} from "react-native";
+import { StyleSheet, View, FlatList, RefreshControl } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useHeaderHeight } from "@react-navigation/elements";
 import { useBottomTabBarHeight } from "@react-navigation/bottom-tabs";
@@ -37,7 +32,7 @@ export default function MeetupsScreen() {
   useFocusEffect(
     useCallback(() => {
       loadMeetups();
-    }, [])
+    }, []),
   );
 
   const loadMeetups = async () => {
@@ -58,11 +53,14 @@ export default function MeetupsScreen() {
   }, []);
 
   const activeMeetups = meetups.filter(
-    (m) => m.status === "active" || m.status === "matched" || m.status === "searching"
+    (m) =>
+      m.status === "active" ||
+      m.status === "matched" ||
+      m.status === "searching",
   );
 
   const pastMeetups = meetups.filter(
-    (m) => m.status === "completed" || m.status === "cancelled"
+    (m) => m.status === "completed" || m.status === "cancelled",
   );
 
   const displayedMeetups = selectedIndex === 0 ? activeMeetups : pastMeetups;

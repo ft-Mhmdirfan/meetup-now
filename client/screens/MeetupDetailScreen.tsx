@@ -287,10 +287,7 @@ export default function MeetupDetailScreen() {
                   </View>
                   <View style={styles.timeContainer}>
                     <Feather name="clock" size={16} color={theme.link} />
-                    <ThemedText
-                      type="headline"
-                      style={{ color: theme.link }}
-                    >
+                    <ThemedText type="headline" style={{ color: theme.link }}>
                       {getTimeRemaining()}
                     </ThemedText>
                   </View>
@@ -373,7 +370,11 @@ export default function MeetupDetailScreen() {
                       { backgroundColor: theme.success + "20" },
                     ]}
                   >
-                    <Feather name="check-circle" size={20} color={theme.success} />
+                    <Feather
+                      name="check-circle"
+                      size={20}
+                      color={theme.success}
+                    />
                     <ThemedText type="body" style={{ color: theme.success }}>
                       You've checked in!
                     </ThemedText>
@@ -395,11 +396,15 @@ export default function MeetupDetailScreen() {
             ) : null}
 
             <View style={styles.chatDivider}>
-              <View style={[styles.dividerLine, { backgroundColor: theme.border }]} />
+              <View
+                style={[styles.dividerLine, { backgroundColor: theme.border }]}
+              />
               <ThemedText type="small" style={styles.chatLabel}>
                 Group Chat
               </ThemedText>
-              <View style={[styles.dividerLine, { backgroundColor: theme.border }]} />
+              <View
+                style={[styles.dividerLine, { backgroundColor: theme.border }]}
+              />
             </View>
           </View>
         }

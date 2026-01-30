@@ -7,6 +7,7 @@ import MeetupDetailScreen from "@/screens/MeetupDetailScreen";
 import { useScreenOptions } from "@/hooks/useScreenOptions";
 import { useAuth } from "@/context/AuthContext";
 import { useTheme } from "@/hooks/useTheme";
+import { AuthDebug } from "@/components/AuthDebug";
 
 export type RootStackParamList = {
   Main: undefined;
@@ -30,36 +31,40 @@ export default function RootStackNavigator() {
         ]}
       >
         <ActivityIndicator size="large" color={theme.link} />
+        <AuthDebug />
       </View>
     );
   }
 
   return (
-    <Stack.Navigator screenOptions={screenOptions}>
-      {user ? (
-        <>
+    <>
+      <Stack.Navigator screenOptions={screenOptions}>
+        {user ? (
+          <>
+            <Stack.Screen
+              name="Main"
+              component={MainTabNavigator}
+              options={{ headerShown: false }}
+            />
+            <Stack.Screen
+              name="MeetupDetail"
+              component={MeetupDetailScreen}
+              options={{
+                headerTitle: "Meetup",
+                presentation: "card",
+              }}
+            />
+          </>
+        ) : (
           <Stack.Screen
-            name="Main"
-            component={MainTabNavigator}
+            name="Login"
+            component={LoginScreen}
             options={{ headerShown: false }}
           />
-          <Stack.Screen
-            name="MeetupDetail"
-            component={MeetupDetailScreen}
-            options={{
-              headerTitle: "Meetup",
-              presentation: "card",
-            }}
-          />
-        </>
-      ) : (
-        <Stack.Screen
-          name="Login"
-          component={LoginScreen}
-          options={{ headerShown: false }}
-        />
-      )}
-    </Stack.Navigator>
+        )}
+      </Stack.Navigator>
+      <AuthDebug />
+    </>
   );
 }
 

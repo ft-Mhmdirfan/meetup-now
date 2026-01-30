@@ -1,18 +1,9 @@
 import React, { useState } from "react";
-import {
-  StyleSheet,
-  View,
-  TextInput,
-  Pressable,
-  Platform,
-} from "react-native";
+import { StyleSheet, View, TextInput, Pressable, Platform, Alert } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Image } from "expo-image";
 import * as Haptics from "expo-haptics";
-import Animated, {
-  FadeInDown,
-  FadeInUp,
-} from "react-native-reanimated";
+import Animated, { FadeInDown, FadeInUp } from "react-native-reanimated";
 import { ThemedView } from "@/components/ThemedView";
 import { ThemedText } from "@/components/ThemedText";
 import { Button } from "@/components/Button";
@@ -23,12 +14,36 @@ import { Spacing, BorderRadius, Shadows } from "@/constants/theme";
 export default function LoginScreen() {
   const insets = useSafeAreaInsets();
   const { theme } = useTheme();
-  const { login } = useAuth();
+  const { login, register } = useAuth();
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [displayName, setDisplayName] = useState("");
+  const [isLogin, setIsLogin] = useState(true);
   const [isLoading, setIsLoading] = useState(false);
 
-  const handleLogin = async () => {
-    if (!displayName.trim()) return;
+  const handleAuth = async () => {
+    if (!email.trim() || !password.trim()) {
+      Alert.alert("Error", "Please fill in all fields");
+      return;
+    }
+
+    if (!isLogin && !displayName.trim()) {
+      Alert.alert("Error", "Please enter your name");
+      return;
+    }
+
+    // Basic email validation
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(email.trim())) {
+      Alert.alert("Error", "Please enter a valid email address");
+      return;
+    }
+
+    // Password validation
+    if (password.length < 6) {
+      Alert.alert("Error", "Password must be at least 6 characters long");
+      return;
+    }
 
     setIsLoading(true);
     if (Platform.OS !== "web") {
@@ -36,9 +51,44 @@ export default function LoginScreen() {
     }
 
     try {
-      await login(displayName.trim());
-    } catch (error) {
-      console.error("Login failed:", error);
+      if (isLogin) {
+        await login(email.trim(), password);
+      } else {
+        await register(email.trim(), password, displayName.trim());
+      }
+    } catch (error: any) {
+      console.error('Authentication error:', error);
+      let errorMessage = "Authentication failed";
+      
+      // Handle specific Firebase error codes
+      if (error.code) {
+        switch (error.code) {
+          case 'auth/user-not-found':
+            errorMessage = "No account found with this email";
+            break;
+          case 'auth/wrong-password':
+            errorMessage = "Incorrect password";
+            break;
+          case 'auth/email-already-in-use':
+            errorMessage = "An account with this email already exists";
+            break;
+          case 'auth/weak-password':
+            errorMessage = "Password is too weak";
+            break;
+          case 'auth/invalid-email':
+            errorMessage = "Invalid email address";
+            break;
+          case 'auth/network-request-failed':
+            errorMessage = "Network error. Please check your connection";
+            break;
+          default:
+            errorMessage = error.message || "Authentication failed";
+        }
+      } else {
+        errorMessage = error.message || "Authentication failed";
+      }
+      
+      Alert.alert("Error", errorMessage);
     } finally {
       setIsLoading(false);
     }
@@ -98,25 +148,78 @@ export default function LoginScreen() {
           >
             <TextInput
               style={[styles.input, { color: theme.text }]}
-              placeholder="Enter your name"
+              placeholder="Email"
               placeholderTextColor={theme.textSecondary}
-              value={displayName}
-              onChangeText={setDisplayName}
-              autoCapitalize="words"
+              value={email}
+              onChangeText={setEmail}
+              keyboardType="email-address"
+              autoCapitalize="none"
               autoCorrect={false}
-              returnKeyType="done"
-              onSubmitEditing={handleLogin}
-              testID="input-display-name"
+              testID="input-email"
             />
           </View>
 
+          <View
+            style={[
+              styles.inputContainer,
+              {
+                backgroundColor: theme.backgroundDefault,
+                borderColor: theme.border,
+              },
+            ]}
+          >
+            <TextInput
+              style={[styles.input, { color: theme.text }]}
+              placeholder="Password"
+              placeholderTextColor={theme.textSecondary}
+              value={password}
+              onChangeText={setPassword}
+              secureTextEntry
+              autoCapitalize="none"
+              autoCorrect={false}
+              testID="input-password"
+            />
+          </View>
+
+          {!isLogin && (
+            <View
+              style={[
+                styles.inputContainer,
+                {
+                  backgroundColor: theme.backgroundDefault,
+                  borderColor: theme.border,
+                },
+              ]}
+            >
+              <TextInput
+                style={[styles.input, { color: theme.text }]}
+                placeholder="Your Name"
+                placeholderTextColor={theme.textSecondary}
+                value={displayName}
+                onChangeText={setDisplayName}
+                autoCapitalize="words"
+                autoCorrect={false}
+                testID="input-display-name"
+              />
+            </View>
+          )}
+
           <Button
-            onPress={handleLogin}
-            disabled={!displayName.trim() || isLoading}
+            onPress={handleAuth}
+            disabled={isLoading}
             style={[styles.loginButton, Shadows.floating]}
           >
-            {isLoading ? "Getting started..." : "Get Started"}
+            {isLoading ? "Please wait..." : (isLogin ? "Sign In" : "Sign Up")}
           </Button>
+
+          <Pressable
+            onPress={() => setIsLogin(!isLogin)}
+            style={styles.toggleButton}
+          >
+            <ThemedText type="body" style={styles.toggleText}>
+              {isLogin ? "Don't have an account? Sign Up" : "Already have an account? Sign In"}
+            </ThemedText>
+          </Pressable>
         </Animated.View>
 
         <Animated.View
@@ -209,6 +312,13 @@ const styles = StyleSheet.create({
   },
   loginButton: {
     width: "100%",
+  },
+  toggleButton: {
+    alignItems: "center",
+    paddingVertical: Spacing.md,
+  },
+  toggleText: {
+    opacity: 0.7,
   },
   footer: {
     flexDirection: "row",

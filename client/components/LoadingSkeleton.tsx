@@ -30,7 +30,7 @@ export function LoadingSkeleton({
     opacity.value = withRepeat(
       withTiming(0.7, { duration: 1000, easing: Easing.inOut(Easing.ease) }),
       -1,
-      true
+      true,
     );
   }, []);
 
@@ -66,21 +66,9 @@ export function MeetupCardSkeleton() {
       </View>
       <LoadingSkeleton width="80%" height={16} style={{ marginTop: 8 }} />
       <View style={styles.avatarRow}>
-        <LoadingSkeleton
-          width={32}
-          height={32}
-          borderRadius={16}
-        />
-        <LoadingSkeleton
-          width={32}
-          height={32}
-          borderRadius={16}
-        />
-        <LoadingSkeleton
-          width={32}
-          height={32}
-          borderRadius={16}
-        />
+        <LoadingSkeleton width={32} height={32} borderRadius={16} />
+        <LoadingSkeleton width={32} height={32} borderRadius={16} />
+        <LoadingSkeleton width={32} height={32} borderRadius={16} />
       </View>
     </View>
   );
