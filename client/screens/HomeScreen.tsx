@@ -1,307 +1,112 @@
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState } from "react";
 import {
   StyleSheet,
   View,
+  Text,
+  TouchableOpacity,
   ScrollView,
-  Platform,
-  RefreshControl,
-  Pressable,
+  ActivityIndicator,
+  Dimensions,
 } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useHeaderHeight } from "@react-navigation/elements";
-import { useBottomTabBarHeight } from "@react-navigation/bottom-tabs";
-import { useNavigation } from "@react-navigation/native";
-import { NativeStackNavigationProp } from "@react-navigation/native-stack";
+import { LinearGradient } from "expo-linear-gradient";
 import { Feather } from "@expo/vector-icons";
-import * as Haptics from "expo-haptics";
-import Animated, {
-  useAnimatedStyle,
-  useSharedValue,
-  withSpring,
-  withRepeat,
-  withTiming,
-  Easing,
-  FadeIn,
-  FadeInUp,
-} from "react-native-reanimated";
-import { ThemedText } from "@/components/ThemedText";
-import { Card } from "@/components/Card";
-import { MeetupCard } from "@/components/MeetupCard";
-import { useTheme } from "@/hooks/useTheme";
-import { useAuth } from "@/context/AuthContext";
-import { Spacing, BorderRadius, Shadows } from "@/constants/theme";
-import { RootStackParamList } from "@/navigation/RootStackNavigator";
-import {
-  startMatching,
-  simulateMatchFound,
-  getActiveUsersCount,
-  getEstimatedMatchTime,
-} from "@/lib/matchingService";
-import { getMeetups, Meetup } from "@/lib/storage";
 
-type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
+const { width } = Dimensions.get("window");
 
-const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
+interface MeetupCard {
+  id: string;
+  title: string;
+  distance: string;
+  participants: number;
+}
 
 export default function HomeScreen() {
-  const insets = useSafeAreaInsets();
-  const headerHeight = useHeaderHeight();
-  const tabBarHeight = useBottomTabBarHeight();
-  const { theme } = useTheme();
-  const { user } = useAuth();
-  const navigation = useNavigation<NavigationProp>();
+  const [isLoading, setIsLoading] = useState(false);
 
-  const [isSearching, setIsSearching] = useState(false);
-  const [activeMeetup, setActiveMeetup] = useState<Meetup | null>(null);
-  const [recentMeetups, setRecentMeetups] = useState<Meetup[]>([]);
-  const [refreshing, setRefreshing] = useState(false);
-  const [activeUsers] = useState(getActiveUsersCount());
-  const [estimatedTime] = useState(getEstimatedMatchTime());
+  const nearbyMeetups: MeetupCard[] = [
+    { id: "1", title: "Coffee & Chat", distance: "0.5 km", participants: 4 },
+    { id: "2", title: "Park Hangout", distance: "1.2 km", participants: 6 },
+    { id: "3", title: "Board Games", distance: "2.0 km", participants: 5 },
+  ];
 
-  const buttonScale = useSharedValue(1);
-  const pulseOpacity = useSharedValue(0.3);
-  const searchRotation = useSharedValue(0);
-
-  useEffect(() => {
-    loadMeetups();
-  }, []);
-
-  useEffect(() => {
-    pulseOpacity.value = withRepeat(
-      withTiming(0.8, { duration: 1500, easing: Easing.inOut(Easing.ease) }),
-      -1,
-      true,
-    );
-  }, []);
-
-  useEffect(() => {
-    if (isSearching) {
-      searchRotation.value = withRepeat(
-        withTiming(360, { duration: 1000, easing: Easing.linear }),
-        -1,
-        false,
-      );
-    } else {
-      searchRotation.value = 0;
-    }
-  }, [isSearching]);
-
-  const loadMeetups = async () => {
-    const meetups = await getMeetups();
-    const active = meetups.find(
-      (m) => m.status === "active" || m.status === "matched",
-    );
-    setActiveMeetup(active || null);
-    setRecentMeetups(
-      meetups.filter((m) => m.status === "completed").slice(0, 3),
-    );
-  };
-
-  const onRefresh = useCallback(async () => {
-    setRefreshing(true);
-    await loadMeetups();
-    setRefreshing(false);
-  }, []);
-
-  const handleFreePress = async () => {
-    if (!user) return;
-    if (activeMeetup) {
-      navigation.navigate("MeetupDetail", { meetupId: activeMeetup.id });
-      return;
-    }
-
-    setIsSearching(true);
-    if (Platform.OS !== "web") {
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
-    }
-
-    try {
-      const meetup = await startMatching(user.id, user.displayName);
-
-      setTimeout(
-        async () => {
-          const matched = await simulateMatchFound(
-            meetup.id,
-            user.id,
-            user.displayName,
-          );
-          setIsSearching(false);
-          setActiveMeetup(matched);
-          if (Platform.OS !== "web") {
-            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-          }
-          navigation.navigate("MeetupDetail", { meetupId: matched.id });
-        },
-        2000 + Math.random() * 2000,
-      );
-    } catch (error) {
-      console.error("Matching failed:", error);
-      setIsSearching(false);
-    }
-  };
-
-  const buttonAnimatedStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: buttonScale.value }],
-  }));
-
-  const pulseAnimatedStyle = useAnimatedStyle(() => ({
-    opacity: pulseOpacity.value,
-    transform: [{ scale: 1.2 }],
-  }));
-
-  const searchAnimatedStyle = useAnimatedStyle(() => ({
-    transform: [{ rotate: `${searchRotation.value}deg` }],
-  }));
-
-  const handleButtonPressIn = () => {
-    buttonScale.value = withSpring(0.95, { damping: 15, stiffness: 150 });
-  };
-
-  const handleButtonPressOut = () => {
-    buttonScale.value = withSpring(1, { damping: 15, stiffness: 150 });
-  };
-
-  const handleMeetupPress = (meetup: Meetup) => {
-    navigation.navigate("MeetupDetail", { meetupId: meetup.id });
+  const handleImFree = () => {
+    setIsLoading(true);
+    setTimeout(() => {
+      setIsLoading(false);
+    }, 2000);
   };
 
   return (
-    <ScrollView
-      style={[styles.container, { backgroundColor: theme.backgroundRoot }]}
-      contentContainerStyle={[
-        styles.content,
-        {
-          paddingTop: headerHeight + Spacing.xl,
-          paddingBottom: tabBarHeight + Spacing["3xl"],
-        },
-      ]}
-      scrollIndicatorInsets={{ bottom: insets.bottom }}
-      refreshControl={
-        <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
-      }
-      showsVerticalScrollIndicator={false}
+    <LinearGradient
+      colors={["#667eea", "#764ba2", "#f093fb"]}
+      start={{ x: 0, y: 0 }}
+      end={{ x: 1, y: 1 }}
+      style={styles.container}
     >
-      <Animated.View entering={FadeInUp.duration(500).delay(100)}>
-        <ThemedText type="h2" style={styles.heroText}>
-          {activeMeetup
-            ? "You have an active meetup!"
-            : "Ready to meet people nearby?"}
-        </ThemedText>
-      </Animated.View>
-
-      <Animated.View
-        entering={FadeIn.duration(600).delay(300)}
-        style={styles.buttonSection}
+      <ScrollView
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
       >
-        <View style={styles.buttonContainer}>
-          {!isSearching && !activeMeetup ? (
-            <Animated.View
-              style={[
-                styles.pulseRing,
-                { borderColor: theme.link },
-                pulseAnimatedStyle,
-              ]}
-            />
-          ) : null}
+        <View style={styles.header}>
+          <Text style={styles.logo}>OutMate</Text>
+          <Text style={styles.greeting}>Hi, Ready to meet new people?</Text>
+        </View>
 
-          <AnimatedPressable
-            onPress={handleFreePress}
-            onPressIn={handleButtonPressIn}
-            onPressOut={handleButtonPressOut}
-            disabled={isSearching}
-            style={[
-              styles.freeButton,
-              {
-                backgroundColor: activeMeetup ? theme.success : theme.link,
-              },
-              Shadows.floating,
-              buttonAnimatedStyle,
-            ]}
-            testID="button-im-free"
+        <View style={styles.mainSection}>
+          <TouchableOpacity
+            style={styles.primaryButton}
+            onPress={handleImFree}
+            activeOpacity={0.9}
+            disabled={isLoading}
           >
-            {isSearching ? (
-              <View style={styles.searchingContent}>
-                <Animated.View style={searchAnimatedStyle}>
-                  <Feather name="loader" size={32} color="#FFFFFF" />
-                </Animated.View>
-                <ThemedText type="headline" style={styles.buttonText}>
-                  Finding your group...
-                </ThemedText>
-              </View>
-            ) : activeMeetup ? (
-              <View style={styles.buttonContent}>
-                <Feather name="users" size={40} color="#FFFFFF" />
-                <ThemedText type="h3" style={styles.buttonText}>
-                  View Meetup
-                </ThemedText>
+            {isLoading ? (
+              <View style={styles.loadingContainer}>
+                <ActivityIndicator size="large" color="#667eea" />
+                <Text style={styles.loadingText}>Finding your group...</Text>
               </View>
             ) : (
-              <View style={styles.buttonContent}>
-                <Feather name="zap" size={40} color="#FFFFFF" />
-                <ThemedText type="h3" style={styles.buttonText}>
-                  I'm Free Now
-                </ThemedText>
-              </View>
+              <>
+                <Feather name="users" size={32} color="#667eea" />
+                <Text style={styles.buttonText}>I'm Free</Text>
+              </>
             )}
-          </AnimatedPressable>
+          </TouchableOpacity>
+          <Text style={styles.subtitle}>Find a group near you in seconds</Text>
         </View>
-      </Animated.View>
 
-      <Animated.View
-        entering={FadeInUp.duration(500).delay(400)}
-        style={styles.statsSection}
-      >
-        <Card
-          elevation={1}
-          style={[styles.statCard, { borderColor: theme.border }]}
-        >
-          <View style={styles.statRow}>
-            <Feather name="users" size={18} color={theme.link} />
-            <ThemedText type="body" style={styles.statLabel}>
-              People nearby
-            </ThemedText>
-            <ThemedText type="headline" style={{ color: theme.link }}>
-              {activeUsers}
-            </ThemedText>
+        <View style={styles.bottomSection}>
+          <View style={styles.sectionHeader}>
+            <Feather name="map-pin" size={18} color="#FFFFFF" />
+            <Text style={styles.sectionTitle}>
+              {nearbyMeetups.length} active meetups nearby
+            </Text>
           </View>
-        </Card>
 
-        <Card
-          elevation={1}
-          style={[styles.statCard, { borderColor: theme.border }]}
-        >
-          <View style={styles.statRow}>
-            <Feather name="clock" size={18} color={theme.link} />
-            <ThemedText type="body" style={styles.statLabel}>
-              Est. match time
-            </ThemedText>
-            <ThemedText type="headline" style={{ color: theme.link }}>
-              {estimatedTime}
-            </ThemedText>
-          </View>
-        </Card>
-      </Animated.View>
-
-      {recentMeetups.length > 0 ? (
-        <Animated.View
-          entering={FadeInUp.duration(500).delay(500)}
-          style={styles.recentSection}
-        >
-          <ThemedText type="headline" style={styles.sectionTitle}>
-            Recent Meetups
-          </ThemedText>
-          <View style={styles.recentList}>
-            {recentMeetups.map((meetup) => (
-              <MeetupCard
-                key={meetup.id}
-                meetup={meetup}
-                onPress={() => handleMeetupPress(meetup)}
-              />
+          <View style={styles.cardsContainer}>
+            {nearbyMeetups.map((meetup) => (
+              <View key={meetup.id} style={styles.meetupCard}>
+                <View style={styles.cardContent}>
+                  <Text style={styles.cardTitle}>{meetup.title}</Text>
+                  <View style={styles.cardInfo}>
+                    <View style={styles.infoItem}>
+                      <Feather name="map-pin" size={12} color="#999" />
+                      <Text style={styles.infoText}>{meetup.distance}</Text>
+                    </View>
+                    <View style={styles.infoItem}>
+                      <Feather name="users" size={12} color="#999" />
+                      <Text style={styles.infoText}>
+                        {meetup.participants} people
+                      </Text>
+                    </View>
+                  </View>
+                </View>
+                <Feather name="chevron-right" size={20} color="#CCC" />
+              </View>
             ))}
           </View>
-        </Animated.View>
-      ) : null}
-    </ScrollView>
+        </View>
+      </ScrollView>
+    </LinearGradient>
   );
 }
 
@@ -309,74 +114,122 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
   },
-  content: {
-    paddingHorizontal: Spacing.lg,
-    gap: Spacing["2xl"],
+  scrollContent: {
+    flexGrow: 1,
+    paddingTop: 60,
+    paddingBottom: 40,
   },
-  heroText: {
-    textAlign: "center",
-    paddingHorizontal: Spacing.lg,
-  },
-  buttonSection: {
+  header: {
     alignItems: "center",
-    paddingVertical: Spacing["3xl"],
+    marginBottom: 60,
   },
-  buttonContainer: {
-    position: "relative",
+  logo: {
+    fontSize: 32,
+    fontWeight: "800",
+    color: "#FFFFFF",
+    marginBottom: 12,
+    letterSpacing: 0.5,
+  },
+  greeting: {
+    fontSize: 18,
+    color: "#FFFFFF",
+    opacity: 0.95,
+    fontWeight: "500",
+  },
+  mainSection: {
+    alignItems: "center",
+    paddingHorizontal: 24,
+    marginBottom: 60,
+  },
+  primaryButton: {
+    backgroundColor: "#FFFFFF",
+    width: width - 80,
+    height: 180,
+    borderRadius: 32,
     alignItems: "center",
     justifyContent: "center",
-  },
-  pulseRing: {
-    position: "absolute",
-    width: 220,
-    height: 220,
-    borderRadius: 110,
-    borderWidth: 3,
-  },
-  freeButton: {
-    width: 200,
-    height: 200,
-    borderRadius: 100,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  buttonContent: {
-    alignItems: "center",
-    gap: Spacing.md,
-  },
-  searchingContent: {
-    alignItems: "center",
-    gap: Spacing.lg,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.3,
+    shadowRadius: 16,
+    elevation: 12,
+    marginBottom: 16,
   },
   buttonText: {
+    fontSize: 36,
+    fontWeight: "800",
+    color: "#667eea",
+    marginTop: 12,
+    letterSpacing: 0.5,
+  },
+  loadingContainer: {
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  loadingText: {
+    fontSize: 18,
+    color: "#667eea",
+    marginTop: 16,
+    fontWeight: "600",
+  },
+  subtitle: {
+    fontSize: 16,
     color: "#FFFFFF",
-    textAlign: "center",
-    fontWeight: "700",
+    opacity: 0.9,
+    fontWeight: "500",
   },
-  statsSection: {
-    flexDirection: "row",
-    gap: Spacing.md,
+  bottomSection: {
+    paddingHorizontal: 24,
   },
-  statCard: {
-    flex: 1,
-    borderWidth: 1,
-  },
-  statRow: {
+  sectionHeader: {
     flexDirection: "row",
     alignItems: "center",
-    gap: Spacing.sm,
-  },
-  statLabel: {
-    flex: 1,
-    opacity: 0.7,
-  },
-  recentSection: {
-    gap: Spacing.lg,
+    marginBottom: 16,
+    gap: 8,
   },
   sectionTitle: {
-    paddingHorizontal: Spacing.xs,
+    fontSize: 16,
+    color: "#FFFFFF",
+    fontWeight: "600",
+    opacity: 0.95,
   },
-  recentList: {
-    gap: Spacing.md,
+  cardsContainer: {
+    gap: 12,
+  },
+  meetupCard: {
+    backgroundColor: "#FFFFFF",
+    borderRadius: 20,
+    padding: 16,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.15,
+    shadowRadius: 8,
+    elevation: 4,
+  },
+  cardContent: {
+    flex: 1,
+  },
+  cardTitle: {
+    fontSize: 16,
+    fontWeight: "700",
+    color: "#333",
+    marginBottom: 8,
+  },
+  cardInfo: {
+    flexDirection: "row",
+    gap: 16,
+  },
+  infoItem: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+  },
+  infoText: {
+    fontSize: 13,
+    color: "#999",
+    fontWeight: "500",
   },
 });

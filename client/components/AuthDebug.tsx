@@ -1,7 +1,6 @@
 import React from "react";
 import { View, Text, StyleSheet } from "react-native";
-import { useAuth } from "@/context/AuthContext";
-import { auth } from "@/lib/firebase";
+import { useAuth } from "@/context/SupabaseAuthContext";
 
 export function AuthDebug() {
   return null;

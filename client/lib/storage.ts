@@ -24,6 +24,9 @@ export interface MeetupMember {
 export interface Meetup {
   id: string;
   status: "searching" | "matched" | "active" | "completed" | "cancelled";
+  title?: string;
+  category?: string;
+  description?: string;
   members: MeetupMember[];
   location: {
     name: string;
@@ -32,6 +35,10 @@ export interface Meetup {
     longitude: number;
   };
   scheduledTime: string;
+  groupSize?: number;
+  isPrivate?: boolean;
+  autoMatch?: boolean;
+  createdBy?: string;
   createdAt: string;
   completedAt?: string;
 }

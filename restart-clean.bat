@@ -1,0 +1,3 @@
+@echo off
+echo Clearing Metro cache...
+npx expo start -c

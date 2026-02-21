@@ -10,7 +10,9 @@ import { ThemedText } from "@/components/ThemedText";
 import { MeetupCard } from "@/components/MeetupCard";
 import { EmptyState } from "@/components/EmptyState";
 import { MeetupCardSkeleton } from "@/components/LoadingSkeleton";
+import { MeetupMapView } from "@/components/MeetupMapView";
 import { useTheme } from "@/hooks/useTheme";
+import { useAuth } from "@/context/SupabaseAuthContext";
 import { Spacing } from "@/constants/theme";
 import { RootStackParamList } from "@/navigation/RootStackNavigator";
 import { getMeetups, Meetup } from "@/lib/storage";
@@ -22,6 +24,7 @@ export default function MeetupsScreen() {
   const headerHeight = useHeaderHeight();
   const tabBarHeight = useBottomTabBarHeight();
   const { theme, isDark } = useTheme();
+  const { user } = useAuth();
   const navigation = useNavigation<NavigationProp>();
 
   const [selectedIndex, setSelectedIndex] = useState(0);
@@ -63,7 +66,14 @@ export default function MeetupsScreen() {
     (m) => m.status === "completed" || m.status === "cancelled",
   );
 
-  const displayedMeetups = selectedIndex === 0 ? activeMeetups : pastMeetups;
+  const myMeetups = meetups.filter(
+    (m) => (m as any).createdBy === user?.id,
+  );
+
+  const displayedMeetups = 
+    selectedIndex === 0 ? activeMeetups : 
+    selectedIndex === 1 ? myMeetups : 
+    pastMeetups;
 
   const handleMeetupPress = (meetup: Meetup) => {
     navigation.navigate("MeetupDetail", { meetupId: meetup.id });
@@ -95,6 +105,18 @@ export default function MeetupsScreen() {
       );
     }
 
+    if (selectedIndex === 1) {
+      return (
+        <EmptyState
+          image={require("../../assets/images/empty-meetups.png")}
+          title="No hosted meetups"
+          message="You haven't hosted any meetups yet. Create your first event!"
+          actionLabel="Host Meetup"
+          onAction={() => navigation.navigate("HostMeetup" as any)}
+        />
+      );
+    }
+
     return (
       <EmptyState
         image={require("../../assets/images/empty-history.png")}
@@ -120,7 +142,7 @@ export default function MeetupsScreen() {
         ]}
       >
         <SegmentedControl
-          values={["Active", "Past"]}
+          values={["Active", "My Meetups", "Past"]}
           selectedIndex={selectedIndex}
           onChange={(event) =>
             setSelectedIndex(event.nativeEvent.selectedSegmentIndex)
@@ -147,6 +169,14 @@ export default function MeetupsScreen() {
           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
         }
         showsVerticalScrollIndicator={false}
+        ListHeaderComponent={
+          displayedMeetups.length > 0 ? (
+            <MeetupMapView
+              meetups={displayedMeetups}
+              onMarkerPress={handleMeetupPress}
+            />
+          ) : null
+        }
         ListEmptyComponent={renderEmptyState}
         ItemSeparatorComponent={() => <View style={styles.separator} />}
       />

@@ -1,0 +1,37 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Events collection rules
+    match /events/{eventId} {
+      // Allow read if authenticated
+      allow read: if request.auth != null;
+      
+      // Allow create if authenticated and user is added as host
+      allow create: if request.auth != null 
+                    && request.resource.data.hostId == request.auth.uid
+                    && request.resource.data.members[0] == request.auth.uid;
+      
+      // Allow update if authenticated and either:
+      // 1. User is the host
+      // 2. User is joining (adding themselves to members array)
+      allow update: if request.auth != null 
+                    && (
+                      resource.data.hostId == request.auth.uid
+                      || (
+                        request.resource.data.members.hasAny([request.auth.uid])
+                        && request.resource.data.members.size() <= request.resource.data.maxMembers
+                      )
+                    );
+      
+      // Allow delete only if user is the host
+      allow delete: if request.auth != null 
+                    && resource.data.hostId == request.auth.uid;
+    }
+    
+    // Default deny all other collections
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

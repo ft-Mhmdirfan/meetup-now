@@ -5,7 +5,7 @@ import MainTabNavigator from "@/navigation/MainTabNavigator";
 import LoginScreen from "@/screens/LoginScreen";
 import MeetupDetailScreen from "@/screens/MeetupDetailScreen";
 import { useScreenOptions } from "@/hooks/useScreenOptions";
-import { useAuth } from "@/context/AuthContext";
+import { useAuth } from "@/context/SupabaseAuthContext";
 import { useTheme } from "@/hooks/useTheme";
 import { AuthDebug } from "@/components/AuthDebug";
 

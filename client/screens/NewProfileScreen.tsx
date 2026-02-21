@@ -1,341 +1,190 @@
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import {
   StyleSheet,
   View,
+  Text,
+  TouchableOpacity,
   ScrollView,
-  Pressable,
-  ImageBackground,
-  Image,
   Alert,
 } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useNavigation } from "@react-navigation/native";
 import { Feather } from "@expo/vector-icons";
-import Animated, { FadeInUp } from "react-native-reanimated";
-import { ThemedText } from "@/components/ThemedText";
-import { Card } from "@/components/Card";
+import { Avatar } from "@/components/Avatar";
 import { useTheme } from "@/hooks/useTheme";
-import { useAuth } from "@/context/AuthContext";
-import { Spacing, BorderRadius, Shadows } from "@/constants/theme";
+import { useProfile } from "@/context/ProfileContext";
 
-interface MeetupMemory {
-  id: string;
-  title: string;
-  description: string;
-  image: string;
-  timeAgo: string;
-  likes: number;
-  comments: number;
-  participants: string[];
+interface ProfileData {
+  name: string;
+  username: string;
+  location: string;
+  joinDate: string;
+  meetups: number;
+  friends: number;
+  reputation: number;
+  bio: string;
+  interests: string[];
+  isVerified: boolean;
 }
 
-const mockMemories: MeetupMemory[] = [
-  {
-    id: "1",
-    title: "Weekend Coffee Chat",
-    description: "Had a great coffee meetup with new friends today! ☕ Great talks and lots of laughs at Riverside Café.",
-    image: "https://images.unsplash.com/photo-1521017432531-fbd92d768814?w=400&h=200&fit=crop",
-    timeAgo: "3h ago",
-    likes: 10,
-    comments: 4,
-    participants: ["Emma", "Chris"],
-  },
-  {
-    id: "2",
-    title: "Morning Hike & Sunrise Views",
-    description: "Really enjoyed this morning's hike with Emma and Chris! 🏔️ We hiked to the top for a perfect sunrise view.",
-    image: "https://images.unsplash.com/photo-1441974231531-c6227db76b6e?w=400&h=200&fit=crop",
-    timeAgo: "2 days ago",
-    likes: 8,
-    comments: 0,
-    participants: ["Sara"],
-  },
-];
-
-export default function NewProfileScreen() {
-  const insets = useSafeAreaInsets();
+export default function NewProfileScreen({ navigation }: any) {
   const { theme } = useTheme();
-  const { user } = useAuth();
-  const navigation = useNavigation();
-  const [memories] = useState<MeetupMemory[]>(mockMemories);
-  const [showAllMemories, setShowAllMemories] = useState(false);
-  const [profileImage, setProfileImage] = useState<string | null>(null);
-  const [unreadCount, setUnreadCount] = useState(2);
+  const { profileData, updateProfile } = useProfile();
+  const [activeTab, setActiveTab] = useState<"Meetups" | "Friends" | "Badges">("Meetups");
 
-  useEffect(() => {
-    const interval = setInterval(() => {
-      setUnreadCount(prev => prev + 1);
-    }, 30000);
-    return () => clearInterval(interval);
-  }, []);
-
-  const sampleImages = [
-    'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150&h=150&fit=crop&crop=face',
-    'https://images.unsplash.com/photo-1494790108755-2616b612b786?w=150&h=150&fit=crop&crop=face',
-    'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=150&h=150&fit=crop&crop=face',
-    'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=150&h=150&fit=crop&crop=face',
-    'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150&h=150&fit=crop&crop=face'
-  ];
-
-  const pickImageFromGallery = () => {
-    const randomImage = sampleImages[Math.floor(Math.random() * sampleImages.length)];
-    setProfileImage(randomImage);
-    Alert.alert('Success!', 'Profile picture updated! (Demo mode - using sample images)');
-  };
-
-  const handleProfilePicture = () => {
-    Alert.alert(
-      "Change Profile Picture",
-      "Select a random profile picture?",
-      [
-        { text: "Change Picture", onPress: pickImageFromGallery },
-        { text: "Cancel", style: "cancel" }
-      ]
-    );
-  };
-
-  const handleBack = () => {
-    navigation.goBack();
-  };
-
-  const handleNotifications = () => {
-    Alert.alert(
-      "Notifications",
-      "• New meetup invitation (2m ago)\n• Memory liked by Emma (1h ago)\n• Coffee meetup starting soon (3h ago)",
-      [
-        { text: "Mark All Read", onPress: () => setUnreadCount(0) },
-        { text: "Close", style: "cancel" }
-      ]
-    );
-  };
-
-  const handleNewMemory = () => {
-    console.log("New memory pressed");
+  const handleEditProfile = () => {
+    navigation.navigate("EditProfile");
   };
 
   const handleInviteFriends = () => {
-    console.log("Invite friends pressed");
+    Alert.alert("Invite Friends", "Open invite friends functionality");
   };
 
-  const handleWriteMemory = () => {
-    console.log("Write memory pressed");
+  const handleMeetupsPress = () => {
+    Alert.alert("Total Meetups", `You have attended ${profileData.meetups} meetups`);
   };
 
-  const renderMemoryCard = (memory: MeetupMemory) => (
-    <Card key={memory.id} style={styles.memoryCard} elevation={1}>
-      <View style={styles.memoryHeader}>
-        <View style={styles.memoryUserInfo}>
-          <View style={styles.memoryAvatar}>
-            <View style={styles.avatarPlaceholder} />
-            <View style={styles.verifiedBadge}>
-              <Feather name="check" size={12} color="#FFFFFF" />
-            </View>
-          </View>
-          <View>
-            <ThemedText type="headline">Alex Mitchell</ThemedText>
-            <ThemedText type="small" style={{ color: theme.textSecondary }}>
-              {memory.timeAgo}
-            </ThemedText>
-          </View>
-        </View>
-        <Pressable style={styles.moreButton}>
-          <Feather name="more-horizontal" size={20} color={theme.textSecondary} />
-        </Pressable>
-      </View>
+  const handleFriendsPress = () => {
+    Alert.alert("Friends", `You have ${profileData.friends} friends`);
+  };
 
-      <ThemedText type="headline" style={styles.memoryTitle}>
-        {memory.title}
-      </ThemedText>
-      <ThemedText type="body" style={styles.memoryDescription}>
-        {memory.description}
-      </ThemedText>
-
-      <ImageBackground
-        source={{ uri: memory.image }}
-        style={styles.memoryImage}
-        imageStyle={{ borderRadius: BorderRadius.md }}
-      >
-        <View style={styles.imageOverlay}>
-          <View style={styles.participantCount}>
-            <Feather name="users" size={16} color="#FFFFFF" />
-            <ThemedText style={styles.countText}>3</ThemedText>
-            <ThemedText style={styles.countText}>• 10</ThemedText>
-            <Feather name="chevron-right" size={16} color="#FFFFFF" />
-          </View>
-        </View>
-      </ImageBackground>
-
-      <View style={styles.memoryActions}>
-        <View style={styles.actionLeft}>
-          <View style={styles.reactionIcons}>
-            <View style={styles.heartIcon}>
-              <Feather name="heart" size={16} color="#FF3B30" />
-            </View>
-            <View style={styles.starIcon}>
-              <Feather name="star" size={16} color="#FF9500" />
-            </View>
-          </View>
-          <ThemedText type="small" style={{ color: theme.textSecondary }}>
-            You, {memory.participants.join(", ")}
-          </ThemedText>
-        </View>
-        <View style={styles.actionRight}>
-          <View style={styles.actionItem}>
-            <Feather name="thumbs-up" size={16} color={theme.textSecondary} />
-            <ThemedText type="small" style={{ color: theme.textSecondary }}>
-              {memory.likes}
-            </ThemedText>
-          </View>
-          <View style={styles.actionItem}>
-            <Feather name="message-circle" size={16} color={theme.textSecondary} />
-            <ThemedText type="small" style={{ color: theme.textSecondary }}>
-              {memory.comments}
-            </ThemedText>
-          </View>
-          <Pressable style={styles.actionItem}>
-            <Feather name="share" size={16} color={theme.textSecondary} />
-            <ThemedText type="small" style={{ color: theme.textSecondary }}>
-              Share
-            </ThemedText>
-          </Pressable>
-        </View>
-      </View>
-    </Card>
-  );
+  const handleReputationPress = () => {
+    Alert.alert("Reputation", `Your reputation score is ${profileData.reputation}`);
+  };
 
   return (
-    <View style={[styles.container, { backgroundColor: theme.backgroundRoot }]}>
-      {/* Header */}
-      <View style={[styles.header, { paddingTop: insets.top + Spacing.md }]}>
-        <Pressable onPress={handleBack} style={styles.backButton}>
-          <Feather name="arrow-left" size={24} color={theme.text} />
-        </Pressable>
-        <View style={styles.headerIcons}>
-          <Pressable onPress={handleNotifications} style={styles.iconButton}>
-            <Feather name="bell" size={24} color={theme.text} />
-            {unreadCount > 0 && (
-              <View style={styles.notificationBadge}>
-                <ThemedText style={styles.badgeText}>{unreadCount}</ThemedText>
-              </View>
-            )}
-          </Pressable>
-          <Pressable style={styles.iconButton}>
-            <View style={[styles.profileIcon, { backgroundColor: theme.textSecondary }]}>
-              <Feather name="chevron-down" size={20} color={theme.backgroundDefault} />
-            </View>
-          </Pressable>
+    <ScrollView style={[styles.container, { backgroundColor: theme.backgroundRoot }]}>
+      {/* Header with background */}
+      <View style={styles.header}>
+        <View style={styles.headerActions}>
+          <TouchableOpacity style={styles.backButton}>
+            <Feather name="arrow-left" size={24} color="#FFFFFF" />
+          </TouchableOpacity>
+          <View style={styles.headerRight}>
+            <TouchableOpacity style={styles.notificationButton}>
+              <Feather name="bell" size={24} color="#FFFFFF" />
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.menuButton}>
+              <Feather name="more-horizontal" size={24} color="#FFFFFF" />
+            </TouchableOpacity>
+          </View>
+        </View>
+        
+        {/* Profile Photo */}
+        <View style={styles.profilePhotoContainer}>
+          <Avatar
+            size={120}
+            imageUri={profileData.profilePhoto}
+            onImageChange={(uri) => updateProfile({ profilePhoto: uri })}
+            editable={true}
+            showCheckmark={profileData.isVerified}
+          />
         </View>
       </View>
 
-      <ScrollView
-        style={styles.scrollView}
-        contentContainerStyle={styles.scrollContent}
-        showsVerticalScrollIndicator={false}
-      >
-        {/* Profile Header */}
-        <Animated.View entering={FadeInUp.duration(500).delay(100)}>
-          <ImageBackground
-            source={{
-              uri: "https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=400&h=200&fit=crop",
-            }}
-            style={styles.profileHeader}
-            imageStyle={{ borderRadius: BorderRadius.md }}
-          >
-            <View style={styles.profileOverlay}>
-              <Pressable onPress={handleProfilePicture} style={styles.profileAvatar}>
-                {profileImage ? (
-                  <Image source={{ uri: profileImage }} style={styles.avatarLarge} />
-                ) : (
-                  <View style={styles.avatarLarge} />
-                )}
-                <View style={styles.verifiedBadgeLarge}>
-                  <Feather name="check" size={16} color="#FFFFFF" />
-                </View>
-              </Pressable>
-            </View>
-          </ImageBackground>
-        </Animated.View>
+      {/* Profile Info */}
+      <View style={[styles.profileInfo, { backgroundColor: theme.backgroundDefault }]}>
+        <Text style={[styles.name, { color: theme.text }]}>{profileData.name}</Text>
+        <View style={styles.verifiedRow}>
+          <Feather name="check-circle" size={16} color="#4CAF50" />
+          <Text style={[styles.verified, { color: "#4CAF50" }]}>Verified</Text>
+        </View>
+        
+        <View style={styles.locationRow}>
+          <Feather name="map-pin" size={14} color={theme.textSecondary} />
+          <Text style={[styles.username, { color: theme.textSecondary }]}>{profileData.username}</Text>
+          <Feather name="map-pin" size={14} color={theme.textSecondary} />
+          <Text style={[styles.location, { color: theme.textSecondary }]}>{profileData.location}</Text>
+          <Feather name="calendar" size={14} color={theme.textSecondary} />
+          <Text style={[styles.joinDate, { color: theme.textSecondary }]}>Joined {profileData.joinDate}</Text>
+        </View>
 
-        {/* Profile Info */}
-        <Animated.View entering={FadeInUp.duration(500).delay(200)} style={styles.profileInfo}>
-          <ThemedText type="h2" style={styles.profileName}>
-            Alex Mitchell
-          </ThemedText>
-          <View style={styles.profileBadges}>
-            <View style={styles.verifiedBadgeText}>
-              <Feather name="check-circle" size={16} color="#34A853" />
-              <ThemedText type="small" style={{ color: "#34A853" }}>
-                Verified
-              </ThemedText>
-            </View>
-            <View style={styles.profileBadge}>
-              <Feather name="shield" size={14} color={theme.textSecondary} />
-            </View>
-          </View>
-          <View style={styles.profileDetails}>
-            <View style={styles.detailItem}>
-              <Feather name="map-pin" size={16} color={theme.textSecondary} />
-              <ThemedText type="small" style={{ color: theme.textSecondary }}>
-                alexmitchell
-              </ThemedText>
-            </View>
-            <View style={styles.detailItem}>
-              <Feather name="map-pin" size={16} color="#FF9500" />
-              <ThemedText type="small" style={{ color: theme.textSecondary }}>
-                San Francisco, CA
-              </ThemedText>
-            </View>
-            <View style={styles.detailItem}>
-              <Feather name="calendar" size={16} color={theme.textSecondary} />
-              <ThemedText type="small" style={{ color: theme.textSecondary }}>
-                Joined Jan 2024
-              </ThemedText>
-            </View>
-          </View>
-        </Animated.View>
+        {/* Stats */}
+        <View style={styles.statsRow}>
+          <TouchableOpacity 
+            style={[styles.statCard, { backgroundColor: "#FF9500" }]}
+            onPress={handleMeetupsPress}
+          >
+            <Text style={styles.statNumber}>{profileData.meetups}</Text>
+            <Text style={styles.statLabel}>Meetups</Text>
+          </TouchableOpacity>
+          
+          <TouchableOpacity 
+            style={[styles.statCard, { backgroundColor: "#007AFF" }]}
+            onPress={handleFriendsPress}
+          >
+            <Feather name="users" size={16} color="#FFFFFF" />
+            <Text style={styles.statNumber}>{profileData.friends}</Text>
+            <Text style={styles.statLabel}>Friends</Text>
+          </TouchableOpacity>
+          
+          <TouchableOpacity 
+            style={[styles.statCard, { backgroundColor: "#34C759" }]}
+            onPress={handleReputationPress}
+          >
+            <Feather name="star" size={16} color="#FFFFFF" />
+            <Text style={styles.statNumber}>{profileData.reputation}</Text>
+            <Text style={styles.statLabel}>Reputation</Text>
+          </TouchableOpacity>
+        </View>
 
         {/* Action Buttons */}
-        <Animated.View entering={FadeInUp.duration(500).delay(300)} style={styles.actionButtons}>
-          <Pressable onPress={handleNewMemory} style={[styles.primaryButton, { backgroundColor: theme.link }]}>
-            <Feather name="camera" size={20} color="#FFFFFF" />
-            <ThemedText type="headline" style={styles.primaryButtonText}>
-              New Meetup Memory
-            </ThemedText>
-          </Pressable>
-          <Pressable onPress={handleInviteFriends} style={[styles.secondaryButton, { backgroundColor: theme.backgroundSecondary }]}>
-            <ThemedText type="headline" style={{ color: theme.text }}>
-              Invite Friends
-            </ThemedText>
-            <Feather name="chevron-right" size={20} color={theme.text} />
-          </Pressable>
-        </Animated.View>
+        <View style={styles.actionButtons}>
+          <TouchableOpacity 
+            style={[styles.editButton, { backgroundColor: "#007AFF" }]}
+            onPress={handleEditProfile}
+          >
+            <Feather name="edit" size={16} color="#FFFFFF" />
+            <Text style={styles.editButtonText}>Edit Profile</Text>
+          </TouchableOpacity>
+          
+          <TouchableOpacity 
+            style={[styles.inviteButton, { backgroundColor: theme.backgroundSecondary }]}
+            onPress={handleInviteFriends}
+          >
+            <Feather name="user-plus" size={16} color={theme.text} />
+            <Text style={[styles.inviteButtonText, { color: theme.text }]}>Invite Friends</Text>
+            <Feather name="chevron-right" size={16} color={theme.textSecondary} />
+          </TouchableOpacity>
+        </View>
 
-        {/* Write Memory */}
-        <Animated.View entering={FadeInUp.duration(500).delay(400)}>
-          <Pressable onPress={handleWriteMemory} style={[styles.writeMemoryButton, { backgroundColor: theme.backgroundDefault, borderColor: theme.border }]}>
-            <Feather name="camera" size={20} color={theme.textSecondary} />
-            <ThemedText type="body" style={{ color: theme.textSecondary }}>
-              Write a memory from your latest meetup...
-            </ThemedText>
-          </Pressable>
-        </Animated.View>
+        {/* Bio */}
+        <Text style={[styles.bio, { color: theme.text }]}>{profileData.bio}</Text>
 
-        {/* Meetup Memories Section */}
-        <Animated.View entering={FadeInUp.duration(500).delay(500)} style={styles.memoriesSection}>
-          <View style={styles.sectionHeader}>
-            <ThemedText type="h3" style={styles.sectionTitle}>
-              Meetup Memories
-            </ThemedText>
-            <Pressable onPress={() => setShowAllMemories(!showAllMemories)}>
-              <Feather name="chevron-down" size={24} color={theme.textSecondary} />
-            </Pressable>
-          </View>
-          <View style={styles.memoriesList}>
-            {memories.map(renderMemoryCard)}
-          </View>
-        </Animated.View>
-      </ScrollView>
-    </View>
+        {/* Interests */}
+        <View style={styles.interests}>
+          {profileData.interests.map((interest, index) => (
+            <View key={index} style={[styles.interestTag, { backgroundColor: theme.backgroundSecondary }]}>
+              <Text style={[styles.interestText, { color: theme.text }]}>{interest}</Text>
+            </View>
+          ))}
+        </View>
+
+        {/* Tabs */}
+        <View style={styles.tabs}>
+          {["Meetups", "Friends", "Badges"].map((tab) => (
+            <TouchableOpacity
+              key={tab}
+              style={[
+                styles.tab,
+                activeTab === tab && styles.activeTab,
+              ]}
+              onPress={() => setActiveTab(tab as any)}
+            >
+              <Text
+                style={[
+                  styles.tabText,
+                  { color: activeTab === tab ? "#007AFF" : theme.textSecondary },
+                ]}
+              >
+                {tab}
+              </Text>
+            </TouchableOpacity>
+          ))}
+          <TouchableOpacity style={styles.viewAllButton}>
+            <Text style={[styles.viewAllText, { color: "#007AFF" }]}>View All</Text>
+          </TouchableOpacity>
+        </View>
+      </View>
+    </ScrollView>
   );
 }
 
@@ -344,280 +193,175 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   header: {
+    height: 200,
+    backgroundColor: "#4A90E2",
+    position: "relative",
+  },
+  headerActions: {
     flexDirection: "row",
     justifyContent: "space-between",
-    alignItems: "center",
-    paddingHorizontal: Spacing.lg,
-    paddingBottom: Spacing.md,
+    paddingTop: 50,
+    paddingHorizontal: 20,
   },
   backButton: {
-    padding: Spacing.xs,
+    padding: 8,
   },
-  headerIcons: {
+  headerRight: {
     flexDirection: "row",
-    alignItems: "center",
-    gap: Spacing.md,
+    gap: 16,
   },
-  iconButton: {
-    padding: Spacing.xs,
-    position: "relative",
+  notificationButton: {
+    padding: 8,
   },
-  notificationBadge: {
+  menuButton: {
+    padding: 8,
+  },
+  profilePhotoContainer: {
     position: "absolute",
-    top: 0,
-    right: 0,
-    backgroundColor: "#FF3B30",
-    borderRadius: 10,
-    width: 20,
-    height: 20,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  badgeText: {
-    color: "#FFFFFF",
-    fontSize: 12,
-    fontWeight: "600",
-  },
-  profileIcon: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  scrollView: {
-    flex: 1,
-  },
-  scrollContent: {
-    paddingHorizontal: Spacing.lg,
-    paddingBottom: Spacing.xl,
-  },
-  profileHeader: {
-    height: 200,
-    marginBottom: Spacing.lg,
-  },
-  profileOverlay: {
-    flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  profileAvatar: {
-    position: "relative",
-  },
-  avatarLarge: {
-    width: 120,
-    height: 120,
-    borderRadius: 60,
-    backgroundColor: "#9CA3AF",
-    borderWidth: 4,
-    borderColor: "#FFFFFF",
-  },
-  verifiedBadgeLarge: {
-    position: "absolute",
-    bottom: 10,
-    right: 10,
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    backgroundColor: "#34A853",
-    alignItems: "center",
-    justifyContent: "center",
-    borderWidth: 3,
-    borderColor: "#FFFFFF",
+    bottom: -60,
+    alignSelf: "center",
   },
   profileInfo: {
-    alignItems: "center",
-    marginBottom: Spacing.xl,
+    marginTop: 70,
+    padding: 20,
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
   },
-  profileName: {
-    fontWeight: "700",
-    marginBottom: Spacing.sm,
+  name: {
+    fontSize: 28,
+    fontWeight: "bold",
+    textAlign: "center",
+    marginBottom: 8,
   },
-  profileBadges: {
+  verifiedRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: Spacing.sm,
-    marginBottom: Spacing.md,
+    justifyContent: "center",
+    gap: 4,
+    marginBottom: 12,
   },
-  verifiedBadgeText: {
+  verified: {
+    fontSize: 16,
+    fontWeight: "500",
+  },
+  locationRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: Spacing.xs,
+    justifyContent: "center",
+    gap: 8,
+    marginBottom: 20,
   },
-  profileBadge: {
-    padding: Spacing.xs,
+  username: {
+    fontSize: 14,
   },
-  profileDetails: {
+  location: {
+    fontSize: 14,
+  },
+  joinDate: {
+    fontSize: 14,
+  },
+  statsRow: {
     flexDirection: "row",
-    alignItems: "center",
-    gap: Spacing.lg,
+    gap: 12,
+    marginBottom: 20,
   },
-  detailItem: {
-    flexDirection: "row",
+  statCard: {
+    flex: 1,
+    padding: 16,
+    borderRadius: 12,
     alignItems: "center",
-    gap: Spacing.xs,
+    gap: 4,
+  },
+  statNumber: {
+    fontSize: 24,
+    fontWeight: "bold",
+    color: "#FFFFFF",
+  },
+  statLabel: {
+    fontSize: 12,
+    color: "#FFFFFF",
+    opacity: 0.9,
   },
   actionButtons: {
     flexDirection: "row",
-    gap: Spacing.md,
-    marginBottom: Spacing.xl,
+    gap: 12,
+    marginBottom: 20,
   },
-  primaryButton: {
+  editButton: {
     flex: 1,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: Spacing.sm,
-    paddingVertical: Spacing.md,
-    borderRadius: BorderRadius.md,
-    ...Shadows.medium,
+    gap: 8,
+    padding: 16,
+    borderRadius: 12,
   },
-  primaryButtonText: {
+  editButtonText: {
     color: "#FFFFFF",
+    fontSize: 16,
     fontWeight: "600",
   },
-  secondaryButton: {
+  inviteButton: {
+    flex: 1,
     flexDirection: "row",
     alignItems: "center",
+    justifyContent: "space-between",
+    padding: 16,
+    borderRadius: 12,
+  },
+  inviteButtonText: {
+    fontSize: 16,
+    fontWeight: "500",
+    flex: 1,
+    marginLeft: 8,
+  },
+  bio: {
+    fontSize: 16,
+    lineHeight: 24,
+    marginBottom: 16,
+    textAlign: "center",
+  },
+  interests: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 8,
+    marginBottom: 24,
     justifyContent: "center",
-    gap: Spacing.sm,
-    paddingVertical: Spacing.md,
-    paddingHorizontal: Spacing.lg,
-    borderRadius: BorderRadius.md,
   },
-  writeMemoryButton: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: Spacing.md,
-    paddingVertical: Spacing.lg,
-    paddingHorizontal: Spacing.lg,
-    borderRadius: BorderRadius.md,
-    borderWidth: 1,
-    marginBottom: Spacing.xl,
-  },
-  memoriesSection: {
-    gap: Spacing.lg,
-  },
-  sectionHeader: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-  },
-  sectionTitle: {
-    fontWeight: "700",
-  },
-  memoriesList: {
-    gap: Spacing.lg,
-  },
-  memoryCard: {
-    padding: Spacing.lg,
-    gap: Spacing.md,
-  },
-  memoryHeader: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-  },
-  memoryUserInfo: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: Spacing.md,
-  },
-  memoryAvatar: {
-    position: "relative",
-  },
-  avatarPlaceholder: {
-    width: 40,
-    height: 40,
+  interestTag: {
+    paddingHorizontal: 16,
+    paddingVertical: 8,
     borderRadius: 20,
-    backgroundColor: "#9CA3AF",
   },
-  verifiedBadge: {
-    position: "absolute",
-    bottom: -2,
-    right: -2,
-    width: 18,
-    height: 18,
-    borderRadius: 9,
-    backgroundColor: "#34A853",
-    alignItems: "center",
-    justifyContent: "center",
-    borderWidth: 2,
-    borderColor: "#FFFFFF",
-  },
-  moreButton: {
-    padding: Spacing.xs,
-  },
-  memoryTitle: {
-    fontWeight: "600",
-  },
-  memoryDescription: {
-    lineHeight: 20,
-  },
-  memoryImage: {
-    height: 200,
-    borderRadius: BorderRadius.md,
-    overflow: "hidden",
-  },
-  imageOverlay: {
-    flex: 1,
-    justifyContent: "flex-end",
-    alignItems: "flex-end",
-    padding: Spacing.md,
-  },
-  participantCount: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: Spacing.xs,
-    backgroundColor: "rgba(0,0,0,0.6)",
-    paddingHorizontal: Spacing.sm,
-    paddingVertical: Spacing.xs,
-    borderRadius: BorderRadius.sm,
-  },
-  countText: {
-    color: "#FFFFFF",
+  interestText: {
     fontSize: 14,
-    fontWeight: "600",
+    fontWeight: "500",
   },
-  memoryActions: {
+  tabs: {
     flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
+    borderBottomWidth: 1,
+    borderBottomColor: "#E0E0E0",
   },
-  actionLeft: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: Spacing.sm,
+  tab: {
+    paddingVertical: 16,
+    paddingHorizontal: 20,
+    borderBottomWidth: 2,
+    borderBottomColor: "transparent",
   },
-  reactionIcons: {
-    flexDirection: "row",
-    alignItems: "center",
+  activeTab: {
+    borderBottomColor: "#007AFF",
   },
-  heartIcon: {
-    width: 24,
-    height: 24,
-    borderRadius: 12,
-    backgroundColor: "#FFE5E5",
-    alignItems: "center",
-    justifyContent: "center",
-    marginRight: -6,
+  tabText: {
+    fontSize: 16,
+    fontWeight: "500",
   },
-  starIcon: {
-    width: 24,
-    height: 24,
-    borderRadius: 12,
-    backgroundColor: "#FFF5E5",
-    alignItems: "center",
-    justifyContent: "center",
+  viewAllButton: {
+    marginLeft: "auto",
+    paddingVertical: 16,
+    paddingHorizontal: 20,
   },
-  actionRight: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: Spacing.lg,
-  },
-  actionItem: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: Spacing.xs,
+  viewAllText: {
+    fontSize: 16,
+    fontWeight: "500",
   },
 });

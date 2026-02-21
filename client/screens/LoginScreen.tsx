@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { StyleSheet, View, TextInput, Pressable, Platform, Alert } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Image } from "expo-image";
@@ -8,18 +8,25 @@ import { ThemedView } from "@/components/ThemedView";
 import { ThemedText } from "@/components/ThemedText";
 import { Button } from "@/components/Button";
 import { useTheme } from "@/hooks/useTheme";
-import { useAuth } from "@/context/AuthContext";
+import { useAuth } from "@/context/SupabaseAuthContext";
 import { Spacing, BorderRadius, Shadows } from "@/constants/theme";
 
 export default function LoginScreen() {
   const insets = useSafeAreaInsets();
   const { theme } = useTheme();
-  const { login, register } = useAuth();
+  const { login, register, resendVerification } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [displayName, setDisplayName] = useState("");
   const [isLogin, setIsLogin] = useState(true);
   const [isLoading, setIsLoading] = useState(false);
+  const [cooldown, setCooldown] = useState(0);
+
+  useEffect(() => {
+    if (cooldown <= 0) return;
+    const timer = setInterval(() => setCooldown((c) => c - 1), 1000);
+    return () => clearInterval(timer);
+  }, [cooldown]);
 
   const handleAuth = async () => {
     if (!email.trim() || !password.trim()) {
@@ -45,6 +52,11 @@ export default function LoginScreen() {
       return;
     }
 
+    if (cooldown > 0) {
+      Alert.alert("Please wait", `You can try again in ${cooldown}s.`);
+      return;
+    }
+
     setIsLoading(true);
     if (Platform.OS !== "web") {
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
@@ -57,37 +69,40 @@ export default function LoginScreen() {
         await register(email.trim(), password, displayName.trim());
       }
     } catch (error: any) {
-      console.error('Authentication error:', error);
-      let errorMessage = "Authentication failed";
-      
-      // Handle specific Firebase error codes
-      if (error.code) {
-        switch (error.code) {
-          case 'auth/user-not-found':
-            errorMessage = "No account found with this email";
-            break;
-          case 'auth/wrong-password':
-            errorMessage = "Incorrect password";
-            break;
-          case 'auth/email-already-in-use':
-            errorMessage = "An account with this email already exists";
-            break;
-          case 'auth/weak-password':
-            errorMessage = "Password is too weak";
-            break;
-          case 'auth/invalid-email':
-            errorMessage = "Invalid email address";
-            break;
-          case 'auth/network-request-failed':
-            errorMessage = "Network error. Please check your connection";
-            break;
-          default:
-            errorMessage = error.message || "Authentication failed";
-        }
-      } else {
-        errorMessage = error.message || "Authentication failed";
+      // Avoid red screen: only warn in dev
+      if (__DEV__) {
+        console.warn("Authentication error:", error);
       }
-      
+
+      let errorMessage = "Authentication failed";
+
+      // Handle specific Supabase error messages
+      const msg = error?.message || "";
+      if (msg.includes("Invalid login credentials")) {
+        errorMessage = "Invalid email or password";
+      } else if (msg.includes("Email not confirmed")) {
+        try {
+          await resendVerification(email.trim());
+          errorMessage =
+            "Email not confirmed. We just sent a new verification link—check your inbox or spam.";
+        } catch (resendError: any) {
+          errorMessage =
+            resendError?.message ||
+            "Email not confirmed. Please check your inbox for the verification link.";
+        }
+      } else if (msg.includes("User already registered")) {
+        errorMessage = "An account with this email already exists";
+      } else if (
+        msg.includes("email rate limit exceeded") ||
+        msg.includes("For security purposes")
+      ) {
+        setCooldown(60);
+        errorMessage =
+          "Too many attempts. Please wait about a minute before trying again.";
+      } else if (msg) {
+        errorMessage = msg;
+      }
+
       Alert.alert("Error", errorMessage);
     } finally {
       setIsLoading(false);
@@ -206,10 +221,16 @@ export default function LoginScreen() {
 
           <Button
             onPress={handleAuth}
-            disabled={isLoading}
+            disabled={isLoading || cooldown > 0}
             style={[styles.loginButton, Shadows.floating]}
           >
-            {isLoading ? "Please wait..." : (isLogin ? "Sign In" : "Sign Up")}
+            {isLoading
+              ? "Please wait..."
+              : cooldown > 0
+              ? `Try again in ${cooldown}s`
+              : isLogin
+              ? "Sign In"
+              : "Sign Up"}
           </Button>
 
           <Pressable
@@ -220,6 +241,36 @@ export default function LoginScreen() {
               {isLogin ? "Don't have an account? Sign Up" : "Already have an account? Sign In"}
             </ThemedText>
           </Pressable>
+
+          {isLogin && (
+            <Pressable
+              onPress={async () => {
+                if (!email.trim()) {
+                  Alert.alert("Enter your email first", "We need your email to resend the link.");
+                  return;
+                }
+                try {
+                  await resendVerification(email.trim());
+                  Alert.alert(
+                    "Verification email sent",
+                    "Check your inbox (and spam) for the confirmation link."
+                  );
+                } catch (err: any) {
+                  const msg =
+                    err?.message || "Failed to resend verification email. Try again later.";
+                  Alert.alert("Error", msg);
+                }
+              }}
+              style={({ pressed }) => [
+                styles.resendButton,
+                { opacity: pressed ? 0.6 : 1 },
+              ]}
+            >
+              <ThemedText type="small" style={styles.resendText}>
+                Resend verification email
+              </ThemedText>
+            </Pressable>
+          )}
         </Animated.View>
 
         <Animated.View
@@ -319,6 +370,14 @@ const styles = StyleSheet.create({
   },
   toggleText: {
     opacity: 0.7,
+  },
+  resendButton: {
+    alignItems: "center",
+    paddingVertical: Spacing.sm,
+  },
+  resendText: {
+    color: "#4A90E2",
+    fontWeight: "600",
   },
   footer: {
     flexDirection: "row",

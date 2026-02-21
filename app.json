@@ -1,22 +1,24 @@
 {
   "expo": {
-    "name": "MeetUp Now",
-    "slug": "meetup-now",
+    "name": "Outmate",
+    "slug": "outmate",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "meetupnow",
+    "scheme": "outmate",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.meetupnow.app",
+      "bundleIdentifier": "com.outmate.app",
       "infoPlist": {
-        "NSLocationWhenInUseUsageDescription": "MeetUp Now needs your location to find nearby people and suggest meetup locations."
+        "NSLocationWhenInUseUsageDescription": "Outmate needs your location to find nearby people and suggest meetup locations.",
+        "NSPhotoLibraryUsageDescription": "Outmate needs access to your photo library to set your profile picture.",
+        "NSCameraUsageDescription": "Outmate needs access to your camera to take profile pictures."
       }
     },
     "android": {
-      "package": "com.meetupnow.app",
+      "package": "com.outmate.app",
       "adaptiveIcon": {
         "backgroundColor": "#FF6B35",
         "foregroundImage": "./assets/images/icon.png"
@@ -25,7 +27,10 @@
       "predictiveBackGestureEnabled": false,
       "permissions": [
         "ACCESS_FINE_LOCATION",
-        "ACCESS_COARSE_LOCATION"
+        "ACCESS_COARSE_LOCATION",
+        "READ_EXTERNAL_STORAGE",
+        "WRITE_EXTERNAL_STORAGE",
+        "CAMERA"
       ]
     },
     "web": {
@@ -49,7 +54,14 @@
       [
         "expo-location",
         {
-          "locationAlwaysAndWhenInUsePermission": "MeetUp Now needs your location to find nearby people and suggest meetup locations."
+          "locationAlwaysAndWhenInUsePermission": "Outmate needs your location to find nearby people and suggest meetup locations."
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Outmate needs access to your photo library to set your profile picture.",
+          "cameraPermission": "Outmate needs access to your camera to take profile pictures."
         }
       ]
     ],

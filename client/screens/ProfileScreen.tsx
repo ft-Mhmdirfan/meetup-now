@@ -19,7 +19,7 @@ import { ThemedText } from "@/components/ThemedText";
 import { Avatar } from "@/components/Avatar";
 import { Card } from "@/components/Card";
 import { useTheme } from "@/hooks/useTheme";
-import { useAuth } from "@/context/AuthContext";
+import { useAuth } from "@/context/SupabaseAuthContext";
 import { Spacing, BorderRadius } from "@/constants/theme";
 import {
   getPreferences,
@@ -33,6 +33,7 @@ export default function ProfileScreen() {
   const tabBarHeight = useBottomTabBarHeight();
   const { theme } = useTheme();
   const { user, updateUser, logout } = useAuth();
+  const [profilePhoto, setProfilePhoto] = useState<string>("");
 
   const [displayName, setDisplayName] = useState(user?.displayName || "");
   const [preferences, setPreferences] = useState<UserPreferences>({
@@ -108,25 +109,15 @@ export default function ProfileScreen() {
         entering={FadeInUp.duration(400).delay(100)}
         style={styles.avatarSection}
       >
-        <Pressable
-          onPress={handleAvatarPress}
-          style={({ pressed }) => [
-            styles.avatarContainer,
-            { opacity: pressed ? 0.8 : 1 },
-          ]}
-        >
-          <Avatar avatarIndex={user?.avatarIndex || 0} size={80} />
-          <View
-            style={[
-              styles.editBadge,
-              { backgroundColor: theme.backgroundSecondary },
-            ]}
-          >
-            <Feather name="camera" size={14} color={theme.text} />
-          </View>
-        </Pressable>
+        <Avatar 
+          avatarIndex={user?.avatarIndex || 0}
+          size={120}
+          imageUri={profilePhoto}
+          onImageChange={setProfilePhoto}
+          editable={true}
+        />
         <ThemedText type="small" style={styles.avatarHint}>
-          Tap to change avatar
+          Tap edit button to change photo
         </ThemedText>
       </Animated.View>
 

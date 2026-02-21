@@ -1,10 +1,16 @@
 import React from "react";
-import { StyleSheet, View, ViewStyle, TouchableOpacity } from "react-native";
+import {
+  StyleSheet,
+  View,
+  ViewStyle,
+  TouchableOpacity,
+  Alert,
+  AlertButton,
+} from "react-native";
 import { Image } from "expo-image";
 import { Feather } from "@expo/vector-icons";
-import * as ImagePicker from "expo-image-picker";
 import { useTheme } from "@/hooks/useTheme";
-import { BorderRadius } from "@/constants/theme";
+import * as ImagePicker from "expo-image-picker";
 
 interface AvatarProps {
   avatarIndex?: number;
@@ -32,58 +38,114 @@ export function Avatar({
 }: AvatarProps) {
   const { theme } = useTheme();
   const imageIndex = avatarIndex % avatarImages.length;
+  const imageSource = imageUri ? { uri: imageUri } : null;
 
-  const pickImage = async () => {
+  const handlePress = () => {
     if (!editable || !onImageChange) return;
 
-    const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (status !== 'granted') {
-      alert('Sorry, we need camera roll permissions to make this work!');
-      return;
+    const alertButtons: AlertButton[] = [
+      { text: "Take Photo", onPress: () => void openCamera() },
+      { text: "Choose from Gallery", onPress: () => void openGallery() },
+    ];
+
+    if (imageUri) {
+      alertButtons.push({
+        text: "Remove Photo",
+        onPress: () => onImageChange(""),
+        style: "destructive" as const,
+      });
     }
 
-    const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ImagePicker.MediaTypeOptions.Images,
-      allowsEditing: true,
-      aspect: [1, 1],
-      quality: 0.8,
-    });
+    alertButtons.push({ text: "Cancel", style: "cancel" as const });
 
-    if (!result.canceled && result.assets[0]) {
-      onImageChange(result.assets[0].uri);
+    Alert.alert("Change Profile Photo", "Choose an option", alertButtons);
+  };
+
+  const openCamera = async () => {
+    try {
+      const { status } = await ImagePicker.requestCameraPermissionsAsync();
+      if (status !== "granted") {
+        Alert.alert("Permission needed", "Camera permission is required");
+        return;
+      }
+
+      const result = await ImagePicker.launchCameraAsync({
+        mediaTypes: ImagePicker.MediaTypeOptions.Images,
+        allowsEditing: true,
+        aspect: [1, 1],
+        quality: 0.8,
+      });
+
+      if (!result.canceled && result.assets?.[0] && onImageChange) {
+        onImageChange(result.assets[0].uri);
+      }
+    } catch (error) {
+      Alert.alert("Error", "Failed to take photo");
     }
   };
 
-  const imageSource = imageUri ? { uri: imageUri } : avatarImages[imageIndex];
+  const openGallery = async () => {
+    try {
+      const { status } =
+        await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (status !== "granted") {
+        Alert.alert("Permission needed", "Gallery permission is required");
+        return;
+      }
+
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ImagePicker.MediaTypeOptions.Images,
+        allowsEditing: true,
+        aspect: [1, 1],
+        quality: 0.8,
+      });
+      if (!result.canceled && result.assets?.[0] && onImageChange) {
+        onImageChange(result.assets[0].uri);
+      }
+    } catch (error) {
+      Alert.alert("Error", "Failed to select photo");
+    }
+  };
 
   const AvatarContent = (
     <View style={[styles.container, { width: size, height: size }, style]}>
-      <Image
-        source={imageSource}
-        style={[
-          styles.image,
-          {
+      {imageSource ? (
+        <Image
+          source={imageSource}
+          style={{
             width: size,
             height: size,
             borderRadius: size / 2,
-          },
-        ]}
-        contentFit="cover"
-      />
+            backgroundColor: "#E0E0E0",
+          }}
+          contentFit="cover"
+        />
+      ) : (
+        <View
+          style={{
+            width: size,
+            height: size,
+            borderRadius: size / 2,
+            backgroundColor: "#E0E0E0",
+            alignItems: "center",
+            justifyContent: "center",
+          }}
+        >
+          <Feather name="user" size={size * 0.4} color="#999" />
+        </View>
+      )}
       {editable && (
         <View
           style={[
-            styles.editIcon,
+            styles.editButton,
             {
-              width: size * 0.3,
-              height: size * 0.3,
-              borderRadius: (size * 0.3) / 2,
-              right: 0,
-              bottom: 0,
+              width: size * 0.25,
+              height: size * 0.25,
+              borderRadius: (size * 0.25) / 2,
             },
           ]}
         >
-          <Feather name="camera" size={size * 0.15} color="#FFFFFF" />
+          <Feather name="edit-3" size={size * 0.12} color="#FFFFFF" />
         </View>
       )}
       {showCheckmark && (
@@ -107,7 +169,7 @@ export function Avatar({
   );
 
   return editable ? (
-    <TouchableOpacity onPress={pickImage} activeOpacity={0.8}>
+    <TouchableOpacity onPress={handlePress} activeOpacity={0.8}>
       {AvatarContent}
     </TouchableOpacity>
   ) : (
@@ -119,21 +181,20 @@ const styles = StyleSheet.create({
   container: {
     position: "relative",
   },
-  image: {
-    backgroundColor: "#E0E0E0",
+  editButton: {
+    position: "absolute",
+    bottom: 0,
+    right: 0,
+    backgroundColor: "#007AFF",
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 3,
+    borderColor: "#FFFFFF",
   },
   checkmark: {
     position: "absolute",
     alignItems: "center",
     justifyContent: "center",
-    borderWidth: 2,
-    borderColor: "#FFFFFF",
-  },
-  editIcon: {
-    position: "absolute",
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: "#007AFF",
     borderWidth: 2,
     borderColor: "#FFFFFF",
   },
